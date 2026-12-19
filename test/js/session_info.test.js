@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { fetchSessionInfo, ownerControls, renderAccountControl } from '../../public/scripts/session_info.js';
+import { fetchSessionInfo, loginUrl, needsOwnerLogin, ownerControls, renderAccountControl } from '../../public/scripts/session_info.js';
 
 describe('ownerControls', () => {
     it('shows the library and logout to a logged-in owner', () => {
@@ -21,6 +21,27 @@ describe('ownerControls', () => {
     it('hides the library when there is no owner', () => {
         expect(ownerControls({ owner: false, login_enabled: false }))
             .toEqual({ showLibrary: false, saveToLibrary: false, account: null });
+    });
+});
+
+describe('needsOwnerLogin', () => {
+    it('sends a visitor who is not the owner to log in when login is enabled', () => {
+        expect(needsOwnerLogin({ owner: false, login_enabled: true })).toBe(true);
+    });
+
+    it('lets the owner through', () => {
+        expect(needsOwnerLogin({ owner: true, login_enabled: true })).toBe(false);
+        expect(needsOwnerLogin({ owner: true, login_enabled: false })).toBe(false);
+    });
+
+    it('does not send anyone to log in when there is no password to log in with', () => {
+        expect(needsOwnerLogin({ owner: false, login_enabled: false })).toBe(false);
+    });
+});
+
+describe('loginUrl', () => {
+    it('encodes the page to return to', () => {
+        expect(loginUrl('/game?id=abc&x=1')).toBe('/login.html?return_to=%2Fgame%3Fid%3Dabc%26x%3D1');
     });
 });
 

@@ -8,7 +8,7 @@ import { NavigationControls } from './navigation_controls.js';
 import { CriticalChallenge, getGameIdFromURL } from './game_utils_helper.js';
 import { HintState } from './hint_state.js';
 import { VariationSession } from './variation_session.js';
-import { fetchSessionInfo } from './session_info.js';
+import { fetchSessionInfo, loginUrl, needsOwnerLogin } from './session_info.js';
 
 // Saving a variation into the library file is for the site owner only;
 // everyone else keeps it in their own session.
@@ -202,11 +202,17 @@ document.addEventListener("DOMContentLoaded", () => {
                                 body: JSON.stringify(variationPlan.savePayload)
                             });
                             // A visitor's own analysis belongs to no library file.
-                            if ((await sessionInfo).owner && !analyzingOwnGame) {
-                                await fetch('/game/save', {
+                            const info = await sessionInfo;
+                            if (info.owner && !analyzingOwnGame) {
+                                const saved = await fetch('/game/save', {
                                     method: 'POST',
                                     headers: { 'Content-Type': 'application/json' }
                                 });
+                                // Refused although this page saw the owner: the session expired.
+                                if (saved.status === 403 && info.login_enabled) {
+                                    goToLogin();
+                                    return true;
+                                }
                             }
                         } catch (error) {
                             console.error('Error saving variation:', error);
@@ -408,6 +414,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /**
+     * Library games are the owner's: log in (again), then come back to this page.
+     */
+    function goToLogin() {
+        window.location.replace(loginUrl(window.location.pathname + window.location.search));
+    }
+
+    /**
      * Load the game automatically from the URL parameter
      */
     async function autoLoadGame() {
@@ -426,6 +439,8 @@ document.addEventListener("DOMContentLoaded", () => {
         // - Error handling
         if (gameId === ANALYSIS_ID) {
             await fetchAndUpdateBoard('/api/analysis', 'GET', null, '/api/load_game');
+        } else if (needsOwnerLogin(await sessionInfo)) {
+            goToLogin();
         } else {
             await fetchAndUpdateBoard('/api/load_game', 'POST', { pgn_file_id: gameId });
         }

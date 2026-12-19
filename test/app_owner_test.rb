@@ -77,6 +77,28 @@ class AppOwnerTest < Minitest::Test
     assert_equal 404, last_response.status, 'past the owner check (no game loaded)'
   end
 
+  def test_login_returns_to_the_page_that_sent_the_owner
+    post '/login', { password: PASSWORD, return_to: '/game?id=abc123' }
+
+    assert_equal 303, last_response.status
+    assert_equal 'http://example.org/game?id=abc123', last_response.location
+    assert session_info['owner']
+  end
+
+  def test_wrong_password_keeps_the_page_to_return_to
+    post '/login', { password: 'guess', return_to: '/game?id=abc123' }
+
+    assert_match(%r{/login\.html\?error=1&return_to=%2Fgame%3Fid%3Dabc123\z}, last_response.location)
+  end
+
+  def test_login_never_returns_to_another_site
+    ['//evil.example/', '/\\evil.example/', 'https://evil.example/', 'game', "/game\nX: y", ''].each do |target|
+      post '/login', { password: PASSWORD, return_to: target }
+
+      assert_equal 'http://example.org/', last_response.location, target.inspect
+    end
+  end
+
   def test_logout
     log_in
     post '/logout'
