@@ -5,6 +5,7 @@ require 'rack/test'
 require 'fileutils'
 require 'pgn'
 require_relative '../../app'
+require_relative '../../lib/variation_builder'
 
 class GameNavigationTest < Minitest::Test
   include Rack::Test::Methods
@@ -86,7 +87,11 @@ class GameNavigationTest < Minitest::Test
     validation_response = JSON.parse(last_response.body)
 
     assert validation_response['good_enough']
-    assert_equal 8, validation_response['variation_sans'].length
+    # 8 plies, extended through any captures or checks at the end of the line
+    variation_sans = validation_response['variation_sans']
+
+    assert_equal 'Bg5', variation_sans.first
+    assert_includes 8..(8 + VariationBuilder::MAX_CAPTURE_EXTENSION_PLIES), variation_sans.length
 
     post '/game/validate_critical_move', { fen:	'r1b2k1r/ppppqBpp/2n5/6N1/3P4/1Q6/P4PPP/b1B2RK1 w - - 3 13',
                                            good_move_uci:	'b3d1',
