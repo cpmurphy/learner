@@ -76,7 +76,7 @@ class UciToSanConverterTest < Minitest::Test
     fen = 'rnbq1b1r/ppppPppp/5n2/4k3/8/8/PPPP1PPP/RNBQKBNR w KQ - 0 1'
     san = @converter.convert(fen, 'e7e8q')
 
-    assert_equal 'e8=Q', san
+    assert_equal 'e8=Q+', san
   end
 
   def test_convert_pawn_promotion_with_capture
@@ -84,7 +84,7 @@ class UciToSanConverterTest < Minitest::Test
     fen = 'rnbqkbnr/ppppPppp/8/8/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1'
     san = @converter.convert(fen, 'e7d8q')
 
-    assert_equal 'exd8=Q', san
+    assert_equal 'exd8=Q+', san
   end
 
   def test_convert_null_move
@@ -144,5 +144,18 @@ class UciToSanConverterTest < Minitest::Test
     san = @converter.convert(fen, 'f1d1')
 
     assert_equal 'Rfd1', san
+  end
+
+  def test_convert_marks_check
+    # Bb5 checks the king on e8 along the diagonal
+    fen = 'rnbqkbnr/ppp2ppp/8/3pp3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3'
+
+    assert_equal 'Bb5+', @converter.convert(fen, 'f1b5')
+  end
+
+  def test_convert_marks_mate
+    fen = '6rk/p4p1r/4p2R/3p3P/8/P2Q4/1PP5/1K6 w - - 1 31'
+
+    assert_equal 'Rxh7#', @converter.convert(fen, 'h6h7')
   end
 end

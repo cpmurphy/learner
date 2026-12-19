@@ -170,7 +170,7 @@ class TestVariationBuilder < Minitest::Test
     # 1.e4 f6 2.Qh5+ g6 3.Qxg6+ hxg6 4.d4
     sequence = @builder.build_variation_sequence(START_FEN, %w[e2e4 f7f6 d1h5 g7g6 h5g6 h7g6 d2d4], 3)
 
-    assert_equal %w[e4 f6 Qh5 g6 Qxg6 hxg6], sequence.map(&:notation)
+    assert_equal %w[e4 f6 Qh5+ g6 Qxg6+ hxg6], sequence.map(&:notation)
   end
 
   def test_build_variation_sequence_asks_for_a_continuation_after_a_check
@@ -183,7 +183,7 @@ class TestVariationBuilder < Minitest::Test
     sequence = @builder.build_variation_sequence(START_FEN, %w[e2e4 f7f6 d1h5], 2, continuation: continuation)
 
     assert_equal ['rnbqkbnr/ppppp1pp/5p2/7Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2'], asked
-    assert_equal %w[e4 f6 Qh5 g6], sequence.map(&:notation)
+    assert_equal %w[e4 f6 Qh5+ g6], sequence.map(&:notation)
   end
 
   def test_build_variation_sequence_does_not_ask_after_mate
@@ -193,6 +193,6 @@ class TestVariationBuilder < Minitest::Test
     sequence = @builder.build_variation_sequence(START_FEN, %w[e2e4 e7e5 f1c4 b8c6 d1h5 g8f6 h5f7], 12,
                                                  continuation: continuation)
 
-    assert_equal 'Qxf7', sequence.last.notation
+    assert_equal 'Qxf7#', sequence.last.notation
   end
 end
