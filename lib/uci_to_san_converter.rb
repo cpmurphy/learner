@@ -4,7 +4,7 @@ require_relative 'chess_rules'
 require_relative 'uci_input_validator'
 
 # Converts a UCI move (as the engine gives it) to SAN (as PGN files write it)
-# for a given position, using ChessRules. Check and mate marks are left off.
+# for a given position, using ChessRules, with a check (+) or mate (#) mark.
 #
 #   UciToSanConverter.new.convert(start_fen, 'g1f3') #=> "Nf3"
 class UciToSanConverter
@@ -16,7 +16,7 @@ class UciToSanConverter
     return uci_move if uci_move == '--'
     return nil unless UciInputValidator.valid_fen?(fen) && UciInputValidator.valid_uci_move?(uci_move)
 
-    ChessRules::San.write(ChessRules::Position.from_fen(fen), uci_move, marks: false)
+    ChessRules::San.write(ChessRules::Position.from_fen(fen), uci_move)
   rescue ChessRules::IllegalInput
     nil
   end
