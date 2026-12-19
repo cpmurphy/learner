@@ -23,6 +23,26 @@ export async function fetchSessionInfo() {
 }
 
 /**
+ * The login page, set to come back to +returnTo+ (a path on this site) afterwards.
+ * @param {string} returnTo
+ * @returns {string}
+ */
+export function loginUrl(returnTo) {
+    return `/login.html?return_to=${encodeURIComponent(returnTo)}`;
+}
+
+/**
+ * Should a visitor opening a library game be sent to log in first? Only when
+ * logging in would help: a password is set and they are not the owner yet
+ * (for instance, because their session expired).
+ * @param {{owner: boolean, login_enabled: boolean}} info
+ * @returns {boolean}
+ */
+export function needsOwnerLogin(info) {
+    return info.login_enabled && !info.owner;
+}
+
+/**
  * Decide which owner controls to show. The library (seeing it, and saving
  * analyzed games into it) is the owner's alone; anyone may analyze a game,
  * which then lives only in their session.

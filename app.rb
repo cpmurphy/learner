@@ -48,6 +48,8 @@ class LearnerApp < Sinatra::Base
   # Anyone may analyze a game of their own with POST /api/analyze; the result
   # lives only in their session (in memory, gone when it expires) and is never
   # written to disk or shared with other visitors.
+  LOCAL_RETURN_PATH = %r{\A/(?![/\\])[^\s\\]{0,2000}\z}
+
   OWNER_ROUTES = ['/api/pgn_files', '/api/load_game', '/game/save', '/api/upload_pgn',
                   '/api/analyze_and_save'].freeze
 
@@ -111,6 +113,12 @@ class LearnerApp < Sinatra::Base
 
     def owner_login_enabled?
       !settings.owner_password_hash.nil?
+    end
+
+    # Where to go after logging in: a path on this site, never another site
+    # (no scheme, no `//host`, no backslash that browsers read as a slash).
+    def login_return_path(value)
+      value.is_a?(String) && value.match?(LOCAL_RETURN_PATH) ? value : '/'
     end
 
     def owner?
@@ -309,13 +317,15 @@ class LearnerApp < Sinatra::Base
   end
 
   post '/login' do
+    return_path = login_return_path(params['return_to'])
     unless owner_login_enabled? && OwnerPassword.verify(params['password'], settings.owner_password_hash)
-      redirect '/login.html?error=1', 303
+      query = return_path == '/' ? '' : "&return_to=#{Rack::Utils.escape(return_path)}"
+      redirect "/login.html?error=1#{query}", 303
     end
 
     env['rack.session.options'][:renew] = true # new session id: no session fixation
     session[:owner] = true
-    redirect '/', 303
+    redirect return_path, 303
   end
 
   post '/logout' do
